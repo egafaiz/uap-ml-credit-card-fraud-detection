@@ -1,0 +1,11 @@
+{
+  "rows": 284807,
+  "columns": 31,
+  "missing_values": 0,
+  "duplicate_rows": 1081,
+  "normal": 284315,
+  "fraud": 492,
+  "fraud_pct": 0.1727,
+  "amount_median_normal": 22.0,
+  "amount_median_fraud": 9.25
+}

@@ -1,0 +1,27 @@
+{
+  "xgboost": {
+    "threshold": 0.540032684803009,
+    "scale_pos_weight": 24.47497025910941,
+    "best_params": {
+      "subsample": 0.8,
+      "min_child_weight": 3,
+      "max_depth": 8,
+      "learning_rate": 0.1,
+      "gamma": 0,
+      "colsample_bytree": 0.6
+    },
+    "best_iteration": 169,
+    "train_time_sec": 3.4
+  },
+  "ffnn": {
+    "threshold": 0.5733013153076172,
+    "class_weight": {
+      "0": 1.0,
+      "1": 5.0
+    },
+    "epochs_trained": 39,
+    "best_epoch": 29,
+    "train_time_sec": 28.5,
+    "params": 15105
+  }
+}

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pdm-python
+.pdm-build/
+pdm.lock
+.ipynb_checkpoints/
+
+# Dataset hasil ekstrak (yang di-commit hanya versi .gz)
+data/creditcard.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
