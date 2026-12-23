@@ -19,6 +19,7 @@ REPORT_DIR = ROOT / "reports"
 FIG_DIR = REPORT_DIR / "figures"
 SAMPLE_CSV = DATA_DIR / "sample_transactions.csv"
 MAX_BATCH_ROWS = 20_000
+MAX_CHUNK_ROWS = 5_000
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024  # 15 MB
@@ -190,6 +191,34 @@ def api_predict_batch():
             "actual_fraud": int(sum(y)),
         }
     return jsonify(result)
+
+
+@app.post("/api/predict-rows")
+def api_predict_rows():
+    """Prediksi banyak baris yang dikirim sebagai JSON (dipakai frontend, per potongan).
+
+    Body: {"rows": [[Time, V1, ..., V28, Amount], ...]} dengan urutan kolom sesuai /api/meta.
+    Frontend membaca CSV di browser lalu mengirimnya per 2.000 baris, sehingga setiap request
+    tetap kecil (sekitar 1 MB). Ini penting untuk hosting serverless seperti Vercel yang
+    membatasi body request dan response maksimal 4,5 MB.
+    """
+    body = request.get_json(silent=True) or {}
+    rows = body.get("rows")
+    if not isinstance(rows, list) or not rows:
+        return jsonify({"error": "Field 'rows' harus berupa list baris fitur."}), 400
+    if len(rows) > MAX_CHUNK_ROWS:
+        return jsonify({"error": f"Maksimal {MAX_CHUNK_ROWS:,} baris per request."}), 400
+    try:
+        X = np.array(rows, dtype=float)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Ada nilai fitur yang bukan angka."}), 400
+    if X.ndim != 2 or X.shape[1] != len(FEATURES):
+        return jsonify({"error": f"Setiap baris harus berisi {len(FEATURES)} angka."}), 400
+    p = models.predict(X)
+    return jsonify({
+        "ffnn": np.round(p["ffnn"], 6).tolist(),
+        "xgboost": np.round(p["xgboost"], 6).tolist(),
+    })
 
 
 @app.errorhandler(413)

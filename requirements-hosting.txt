@@ -1,4 +1,4 @@
-# Dependensi web untuk shared hosting cPanel (NyanHosting, dll).
+# Dependensi web untuk PythonAnywhere dan shared hosting cPanel.
 # Versi dibuat fleksibel supaya bisa dipasang di Python 3.10, 3.11, 3.12, atau 3.13,
 # tergantung versi yang tersedia di menu "Setup Python App".
 flask>=3.0,<4

@@ -1,0 +1,12 @@
+# File yang tidak perlu diunggah ke Vercel (tidak dipakai web)
+data/creditcard.csv.gz
+src/
+docs/
+scripts/
+models/ffnn_model.keras
+models/scaler.joblib
+requirements-train.txt
+requirements-hosting.txt
+render.yaml
+passenger_wsgi.py
+fraudguard-web.zip

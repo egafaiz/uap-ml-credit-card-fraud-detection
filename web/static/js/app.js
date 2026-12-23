@@ -258,36 +258,124 @@ function initBatch() {
   }));
 }
 
+const CHUNK = 2000; // baris per request (sekitar 1 MB, aman untuk batas 4,5 MB Vercel)
+const MAX_ROWS = 50000;
+
+function parseCSV(text) {
+  // Parser CSV sederhana yang mendukung tanda kutip.
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  const split = (line) => {
+    const out = [];
+    let cur = "";
+    let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q;
+      } else if (ch === "," && !q) { out.push(cur); cur = ""; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map((v) => v.trim());
+  };
+  const header = split(lines[0] || "");
+  return { header, rows: lines.slice(1).map(split) };
+}
+
+function binaryMetrics(y, pred) {
+  let tp = 0, fp = 0, fn = 0, tn = 0;
+  y.forEach((t, i) => {
+    const p = pred[i];
+    if (t && p) tp++; else if (!t && p) fp++; else if (t && !p) fn++; else tn++;
+  });
+  const precision = tp + fp ? tp / (tp + fp) : 0;
+  const recall = tp + fn ? tp / (tp + fn) : 0;
+  const f1 = precision + recall ? (2 * precision * recall) / (precision + recall) : 0;
+  return { precision, recall, f1, tp, fp, fn, tn };
+}
+
 async function runBatch(file) {
   const err = $("#batchError");
   err.hidden = true;
   const btn = $("#useSample");
+  const btnText = btn.textContent;
   btn.classList.add("loading");
   try {
-    let r;
-    if (file) {
-      const fd = new FormData();
-      fd.append("file", file);
-      r = await api("/api/predict-batch", { method: "POST", body: fd });
-    } else {
-      r = await api("/api/predict-batch?sample=1", { method: "POST" });
+    const text = file ? await file.text() : await (await fetch("/download/sample_transactions.csv")).text();
+    const { header, rows } = parseCSV(text);
+    const feats = state.meta.features;
+    const missing = feats.filter((f) => !header.includes(f));
+    if (missing.length) throw new Error(`Kolom tidak ditemukan: ${missing.join(", ")}`);
+    if (!rows.length) throw new Error("File CSV kosong.");
+    if (rows.length > MAX_ROWS) throw new Error(`Maksimal ${fmt.int(MAX_ROWS)} baris per file.`);
+
+    const idx = feats.map((f) => header.indexOf(f));
+    const iId = header.indexOf("transaction_id");
+    const iClass = header.indexOf("Class");
+    const X = rows.map((r, n) => idx.map((i) => {
+      const v = Number(r[i]);
+      if (r[i] === undefined || r[i] === "" || Number.isNaN(v)) throw new Error(`Baris ${n + 2}: nilai "${r[i] ?? ""}" bukan angka.`);
+      return v;
+    }));
+
+    // Kirim per potongan supaya setiap request tetap kecil.
+    const pF = [];
+    const pX = [];
+    for (let i = 0; i < X.length; i += CHUNK) {
+      btn.textContent = `⏳ Memproses ${fmt.int(Math.min(i + CHUNK, X.length))} / ${fmt.int(X.length)}`;
+      const r = await api("/api/predict-rows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: X.slice(i, i + CHUNK) }),
+      });
+      pF.push(...r.ffnn);
+      pX.push(...r.xgboost);
     }
-    state.batchRows = r.rows;
+
+    const th = state.meta.thresholds;
+    const out = X.map((x, i) => {
+      const votes = (pF[i] >= th.ffnn ? 1 : 0) + (pX[i] >= th.xgboost ? 1 : 0);
+      const item = {
+        id: iId >= 0 && rows[i][iId] ? rows[i][iId] : `#${i + 1}`,
+        time: x[0],
+        amount: x[x.length - 1],
+        proba_ffnn: pF[i],
+        proba_xgboost: pX[i],
+        votes,
+        level: votes === 2 ? "high" : votes === 1 ? "medium" : "low",
+      };
+      if (iClass >= 0 && rows[i][iClass] !== "") item.label = Number(rows[i][iClass]) ? 1 : 0;
+      return item;
+    }).sort((a, b) => b.proba_xgboost - a.proba_xgboost);
+
+    const flagged = out.filter((o) => o.votes > 0);
+    let evaluation = null;
+    if (out.every((o) => "label" in o)) {
+      const y = out.map((o) => o.label);
+      evaluation = {
+        FFNN: binaryMetrics(y, out.map((o) => o.proba_ffnn >= th.ffnn)),
+        XGBoost: binaryMetrics(y, out.map((o) => o.proba_xgboost >= th.xgboost)),
+        Gabungan: binaryMetrics(y, out.map((o) => o.votes > 0)),
+        actual_fraud: y.reduce((a, b) => a + b, 0),
+      };
+    }
+
+    state.batchRows = out;
     $("#batchResult").hidden = false;
-    $("#bTotal").textContent = fmt.int(r.total);
-    $("#bFlagged").textContent = fmt.int(r.flagged);
-    $("#bHigh").textContent = fmt.int(r.high_risk);
-    $("#bAmount").textContent = fmt.eur(r.flagged_amount);
-    renderEval(r.evaluation);
+    $("#bTotal").textContent = fmt.int(out.length);
+    $("#bFlagged").textContent = fmt.int(flagged.length);
+    $("#bHigh").textContent = fmt.int(out.filter((o) => o.votes === 2).length);
+    $("#bAmount").textContent = fmt.eur(flagged.reduce((a, o) => a + o.amount, 0));
+    renderEval(evaluation);
     renderRows();
     $$("#batchResult .reveal").forEach((el) => el.classList.add("visible"));
     $("#batchResult").scrollIntoView({ behavior: "smooth", block: "start" });
-    toast(`✅ ${fmt.int(r.total)} transaksi selesai dianalisis`);
+    toast(`✅ ${fmt.int(out.length)} transaksi selesai dianalisis`);
   } catch (e) {
     err.textContent = "⚠️ " + e.message;
     err.hidden = false;
   } finally {
     btn.classList.remove("loading");
+    btn.textContent = btnText;
     $("#fileInput").value = "";
   }
 }

@@ -1,8 +1,8 @@
-"""Buat fraudguard-cpanel.zip: hanya file yang dibutuhkan aplikasi web di shared hosting.
+"""Buat fraudguard-web.zip: hanya file yang dibutuhkan aplikasi web (untuk PythonAnywhere atau cPanel).
 
 Dataset lengkap (65 MB), model Keras, dan kode training tidak ikut, supaya hemat storage.
 Jalankan dari root repo:
-    python scripts/make_cpanel_zip.py
+    python scripts/make_deploy_zip.py
 """
 import zipfile
 from pathlib import Path
@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDE = [
     "passenger_wsgi.py",
-    "requirements-cpanel.txt",
+    "requirements-hosting.txt",
+    "index.py",
     "web",
     "models/ffnn_weights.npz",
     "models/xgboost_model.json",
@@ -22,7 +23,7 @@ INCLUDE = [
     "data/sample_transactions.csv",
 ]
 
-out = ROOT / "fraudguard-cpanel.zip"
+out = ROOT / "fraudguard-web.zip"
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for item in INCLUDE:
         path = ROOT / item

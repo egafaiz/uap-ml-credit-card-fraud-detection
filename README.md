@@ -13,7 +13,7 @@ Laboratorium Informatika, Universitas Muhammadiyah Malang
 ![SHAP](https://img.shields.io/badge/XAI-SHAP-8A2BE2)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
 ![Frontend](https://img.shields.io/badge/Frontend-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-E34F26?logo=html5&logoColor=white)
-![cPanel](https://img.shields.io/badge/Deploy-cPanel-FF6C2C?logo=cpanel&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?logo=vercel&logoColor=white)
 
 **[🚀 Live Demo](#-link-live-demo)** · **[📊 Hasil](#-hasil-dan-analisis)** · **[⚙️ Instalasi](#%EF%B8%8F-langkah-instalasi)**
 
@@ -168,12 +168,15 @@ uap-ml-credit-card-fraud-detection/
 │   ├── export_web_model.py       # Ekspor model ke format ringan untuk web
 │   └── utils.py
 ├── docs/screenshots/             # Tangkapan layar aplikasi
-├── passenger_wsgi.py             # Entry point untuk cPanel (Setup Python App)
-├── scripts/make_cpanel_zip.py    # Membuat zip berisi file web saja untuk hosting
-├── requirements-cpanel.txt       # Dependensi web untuk cPanel (versi fleksibel)
+├── index.py                      # Entry point untuk Vercel
+├── vercel.json                   # Konfigurasi function Vercel (file yang dikecualikan)
+├── .vercelignore                 # File yang tidak diunggah ke Vercel
+├── passenger_wsgi.py             # Entry point untuk PythonAnywhere dan cPanel
+├── scripts/make_deploy_zip.py    # Membuat zip berisi file web saja (1 MB)
+├── requirements-hosting.txt      # Dependensi web dengan versi fleksibel (Python 3.10+)
 ├── render.yaml                   # Konfigurasi deploy Render (alternatif)
-├── .python-version               # Versi Python untuk Render (3.12)
-├── pyproject.toml                # Konfigurasi PDM
+├── .python-version               # Versi Python (3.12)
+├── pyproject.toml                # Konfigurasi PDM (dependensi web + grup train)
 ├── requirements.txt              # Dependensi web saja (ringan, untuk deploy)
 ├── requirements-train.txt        # Dependensi lengkap (training + web)
 └── README.md
@@ -185,7 +188,7 @@ uap-ml-credit-card-fraud-detection/
 
 ### Prasyarat
 
-- Python **3.10, 3.11, atau 3.12** (TensorFlow belum mendukung 3.13)
+- Python **3.12** (versi library di repo dikunci untuk 3.12)
 - Git
 - Ruang disk sekitar 2 GB untuk dependensi
 
@@ -203,13 +206,14 @@ Ada dua pilihan, tergantung kebutuhan:
 | Kebutuhan | File | Ukuran |
 |---|---|---|
 | Hanya menjalankan web | `requirements.txt` (Flask, XGBoost, NumPy) | sekitar 200 MB |
-| Melatih ulang model + web | `requirements-train.txt` atau `pdm install` | sekitar 2 GB (ada TensorFlow) |
+| Melatih ulang model + web | `requirements-train.txt` atau `pdm install -G train` | sekitar 2 GB (ada TensorFlow) |
 
-**Opsi A: PDM** (sesuai modul praktikum, memasang semua dependensi)
+**Opsi A: PDM** (sesuai modul praktikum)
 
 ```bash
 pip install pdm
-pdm install
+pdm install            # hanya web
+pdm install -G train   # training + web
 ```
 
 **Opsi B: pip + virtual environment**
@@ -433,7 +437,7 @@ Di aplikasi web, setiap transaksi yang dicek mendapat **grafik kontribusi SHAP**
 | Bagian | Fitur |
 |---|---|
 | 🔍 **Cek Transaksi** | Pilih contoh transaksi dari data test (filter fraud/normal, tombol acak), atau ubah nilai fitur lewat slider dan input manual. Hasil langsung diperbarui: verdict 3 tingkat (aman, perlu dicek, risiko tinggi), *gauge* probabilitas kedua model dengan penanda threshold, grafik kontribusi SHAP, dan kalimat penjelasan otomatis. |
-| 📂 **Prediksi Batch** | Tarik dan lepas file CSV (maksimal 20.000 baris). Aplikasi menampilkan kartu ringkasan, tabel hasil yang diurutkan dari risiko tertinggi dengan bar probabilitas, filter "hanya yang ditandai", dan tombol unduh CSV hasil. Jika file punya kolom `Class`, aplikasi menghitung precision, recall, dan F1 untuk FFNN, XGBoost, dan gabungan keduanya. |
+| 📂 **Prediksi Batch** | Tarik dan lepas file CSV (maksimal 50.000 baris). Browser membaca file itu sendiri lalu mengirimnya ke server per 2.000 baris, sehingga setiap request hanya sekitar 1 MB dan lolos batas 4,5 MB di Vercel. Progresnya tampil di tombol. Aplikasi menampilkan kartu ringkasan, tabel hasil yang diurutkan dari risiko tertinggi dengan bar probabilitas, filter "hanya yang ditandai", dan tombol unduh CSV hasil. Jika file punya kolom `Class`, aplikasi menghitung precision, recall, dan F1 untuk FFNN, XGBoost, dan gabungan keduanya. |
 | 📊 **Performa Model** | Kartu perbandingan FFNN vs XGBoost, bar metrik beranimasi, dan galeri grafik (confusion matrix, ROC/PR, riwayat training, SHAP) yang bisa diperbesar. |
 | 📦 **Dataset** | Statistik dataset, visualisasi ketimpangan kelas, dan grafik EDA. |
 
@@ -454,7 +458,8 @@ Frontend memanggil API berikut. Kamu juga bisa memanggilnya langsung, misalnya d
 | `GET` | `/api/meta` | Daftar fitur, threshold, metrik, statistik dataset, dan daftar contoh transaksi |
 | `GET` | `/api/sample/<id>` | Nilai 30 fitur dari satu contoh transaksi, misalnya `/api/sample/TRX-0002` |
 | `POST` | `/api/predict` | Prediksi satu transaksi. Body: `{"features": {"Time": 0, "V1": ..., "Amount": 10.5}}` |
-| `POST` | `/api/predict-batch` | Prediksi file CSV (form-data, field `file`) |
+| `POST` | `/api/predict-rows` | Prediksi banyak baris sekaligus (maksimal 5.000). Body: `{"rows": [[Time, V1, ..., V28, Amount], ...]}`. Dipakai frontend untuk fitur batch |
+| `POST` | `/api/predict-batch` | Prediksi file CSV langsung di server (form-data, field `file`, maksimal 20.000 baris) |
 | `GET` | `/health` | Cek server hidup |
 
 Contoh respons `/api/predict`:
@@ -481,82 +486,102 @@ Hasilnya, server web hanya memakai sekitar **175 MB RAM** di puncaknya. Memprose
 
 ## 🚀 Link Live Demo
 
-> **🔗 Live Demo:** `[tempel link website di sini]`
+> **🔗 Live Demo:** `[tempel link Vercel di sini]`
 
-Aplikasi di-deploy ke shared hosting **cPanel** (NyanHosting) memakai menu **Setup Python App** (Phusion Passenger). File `passenger_wsgi.py` di root repo sudah disiapkan untuk itu.
+### Pilihan Hosting Gratis
+
+| Platform | Paket gratis | Catatan |
+|---|---|---|
+| **Vercel (Hobby)** | Memori 2 GB, bundle Python maksimal 500 MB, body request/response maksimal 4,5 MB | ✅ **Utama.** Bundle aplikasi ini sekitar 192 MB. Deploy otomatis setiap ada push ke GitHub. |
+| **PythonAnywhere (Beginner)** | Disk 512 MiB, 1 web app, 1 worker, web app aktif 1 bulan lalu harus diperpanjang | ✅ **Cadangan.** Aplikasi butuh sekitar 210 MB disk. |
+| Render, Hugging Face Spaces | Saat ini tidak gratis untuk proyek seperti ini | ❌ |
+
+Sumber: [Vercel Functions Limits](https://vercel.com/docs/functions/limitations), [Flask di Vercel](https://vercel.com/docs/frameworks/backend/flask), [PythonAnywhere Free Accounts](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/).
 
 ### Kebutuhan Sumber Daya (hasil pengukuran)
 
 | Komponen | Ukuran |
 |---|---|
-| File aplikasi (`fraudguard-cpanel.zip` setelah diekstrak) | 1,7 MB, 23 file |
-| Library Python (Flask, XGBoost, NumPy, SciPy) di virtualenv | sekitar 200 MB, sekitar 3.000 file |
-| Cache pip saat instalasi (bisa dihapus setelahnya) | sekitar 60 MB |
-| **Total storage** | **sekitar 210 MB** (puncak sekitar 270 MB saat instalasi) |
+| File aplikasi web | 1,9 MB |
+| Library Python (Flask, XGBoost, NumPy, SciPy) | sekitar 190 MB |
+| **Total bundle / disk** | **sekitar 192 MB** (+ sekitar 60 MB cache pip saat instalasi jika tidak memakai `--no-cache-dir`) |
 | RAM saat idle | sekitar 60 MB |
 | RAM puncak (memproses 20.000 transaksi) | sekitar 175 MB |
-| Versi Python | **3.10 atau lebih baru** |
 
-Paket **Standart (1 GB)** sudah cukup. Paket Mini (512 MB) secara teknis muat, tetapi sisa ruangnya sempit untuk email dan log.
+### Opsi 1: Deploy ke Vercel (gratis)
 
-### Cara Deploy ke cPanel (NyanHosting)
+Repo ini sudah siap di-import ke Vercel tanpa pengaturan tambahan:
 
-**1. Siapkan file aplikasi**
+- `index.py` di root berisi objek Flask `app`, yang otomatis dicari Vercel.
+- `pyproject.toml` dan `requirements.txt` hanya berisi library untuk web (Flask, XGBoost, NumPy). TensorFlow dan library training ada di grup terpisah, jadi tidak ikut terpasang.
+- `.vercelignore` dan `vercel.json` mengecualikan dataset 65 MB, model Keras, kode training, dan screenshot dari bundle.
 
-Di komputer, jalankan perintah berikut dari root repo untuk membuat `fraudguard-cpanel.zip`. File ini berisi hanya yang dibutuhkan web, tanpa dataset 65 MB dan kode training.
+Langkah:
 
-```bash
-python scripts/make_cpanel_zip.py
-```
+1. Buka [vercel.com/signup](https://vercel.com/signup), pilih **Hobby**, lalu daftar dengan **Continue with GitHub**.
+2. Di dashboard, klik **Add New…** → **Project**.
+3. Cari `uap-ml-credit-card-fraud-detection`, lalu klik **Import**. Jika repo tidak muncul, klik **Adjust GitHub App Permissions** dan beri akses ke repo ini.
+4. Biarkan pengaturan bawaan: **Framework Preset** terisi **Flask**, dan **Root Directory** `./`. Tidak perlu mengisi Build Command atau environment variable.
+5. Klik **Deploy** dan tunggu sekitar 1 sampai 3 menit.
+6. Salin URL produksi (format `https://nama-proyek.vercel.app`) ke bagian atas ini. Cek juga `https://nama-proyek.vercel.app/health`, yang harus menampilkan `{"status": "ok"}`.
 
-**2. Upload ke hosting**
+Setiap kali kamu push ke branch `main`, Vercel otomatis deploy ulang.
 
-1. Login ke cPanel, buka **File Manager**.
-2. Buat folder baru di home, misalnya `fraudguard` (sejajar dengan `public_html`, bukan di dalamnya).
-3. Masuk ke folder itu, **Upload** `fraudguard-cpanel.zip`, lalu klik kanan → **Extract**.
+> 💡 Request pertama setelah lama tidak dibuka butuh beberapa detik lebih lama (*cold start*), karena server harus memuat model. Buka link demo sekali sebelum presentasi.
 
-**3. Buat aplikasi Python**
+### Opsi 2: Deploy ke PythonAnywhere (gratis, cadangan)
 
-1. Kembali ke cPanel, buka **Setup Python App** → **Create Application**.
-2. Isi formulir:
-
-   | Isian | Nilai |
-   |---|---|
-   | Python version | versi tertinggi yang tersedia (minimal **3.10**) |
-   | Application root | `fraudguard` |
-   | Application URL | domain atau subdomain kamu |
-   | Application startup file | `passenger_wsgi.py` |
-   | Application Entry point | `application` |
-
-3. Klik **Create**.
-
-**4. Pasang library**
-
-Di halaman aplikasi yang baru dibuat, pada bagian **Configuration files**, ketik `requirements-cpanel.txt`, klik **Add**, lalu klik **Run Pip Install**. Tunggu 2 sampai 5 menit.
-
-Jika paket hosting punya **Terminal** atau SSH, cara ini lebih cepat dan hemat storage. Salin perintah `source ...` yang tampil di bagian atas halaman Setup Python App, lalu:
+**1. Siapkan file aplikasi.** Di komputer, jalankan perintah ini dari root repo untuk membuat `fraudguard-web.zip` (1 MB, hanya file web):
 
 ```bash
-source /home/USERNAME/virtualenv/fraudguard/3.12/bin/activate && cd ~/fraudguard
-pip install --no-cache-dir -r requirements-cpanel.txt
+python scripts/make_deploy_zip.py
 ```
 
-**5. Jalankan**
+**2. Daftar dan upload.**
 
-Klik **Restart** di halaman Setup Python App, lalu buka domain kamu. Cek juga `https://domainkamu/health`, yang harus menampilkan `{"status": "ok"}`.
+1. Daftar akun **Beginner** (gratis) di [pythonanywhere.com](https://www.pythonanywhere.com/pricing/).
+2. Buka tab **Files**, lalu upload `fraudguard-web.zip` ke folder home (`/home/USERNAME/`).
+
+**3. Pasang library.** Buka tab **Consoles** → **Bash**, lalu jalankan (ganti `python3.12` dengan versi tertinggi yang tersedia, minimal 3.10):
+
+```bash
+unzip fraudguard-web.zip -d fraudguard
+mkvirtualenv --python=python3.12 fraudguard
+pip install --no-cache-dir -r ~/fraudguard/requirements-hosting.txt
+```
+
+**4. Buat web app.**
+
+1. Buka tab **Web** → **Add a new web app** → **Next** → pilih **Manual configuration** → pilih versi Python yang sama dengan langkah 3.
+2. Di bagian **Code**, isi **Source code** dengan `/home/USERNAME/fraudguard`.
+3. Di bagian **Virtualenv**, isi `/home/USERNAME/.virtualenvs/fraudguard`.
+4. Klik link **WSGI configuration file**, hapus semua isinya, lalu ganti dengan:
+
+   ```python
+   import sys
+   sys.path.insert(0, "/home/USERNAME/fraudguard")
+   from passenger_wsgi import application
+   ```
+
+   Ganti `USERNAME` dengan username PythonAnywhere kamu, lalu klik **Save**.
+5. (Opsional, agar lebih cepat) Di bagian **Static files**, tambahkan URL `/static/` dengan Directory `/home/USERNAME/fraudguard/web/static`.
+6. Kembali ke tab **Web**, klik **Reload**. Aplikasi bisa dibuka di `https://USERNAME.pythonanywhere.com`.
+
+> ⚠️ Web app gratis di PythonAnywhere berhenti setelah 1 bulan. Klik tombol **Run until 1 month from today** di tab **Web** sebelum masa aktifnya habis.
+
+### Opsi 3: Shared hosting cPanel (berbayar)
+
+Jika memakai hosting cPanel seperti NyanHosting, gunakan menu **Setup Python App** dengan **Application startup file** `passenger_wsgi.py` dan **Entry point** `application`. Upload dan extract `fraudguard-web.zip`, lalu jalankan **Run Pip Install** dengan file `requirements-hosting.txt`. Pastikan versi Python minimal 3.10.
 
 ### Jika Terjadi Error
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| Halaman "Incomplete response" atau error 503 | Library belum terpasang. Ulangi langkah 4, lalu **Restart**. |
-| `No matching distribution found for xgboost-cpu` | Versi Python di bawah 3.10. Hapus aplikasi, buat ulang dengan versi Python lebih baru. |
+| Vercel: build gagal karena ukuran melebihi 500 MB | Pastikan `.vercelignore` ikut ter-push dan `pyproject.toml` tidak berisi TensorFlow di bagian `dependencies`. |
+| Vercel: error 500 di semua halaman | Buka **Deployments** → deployment terbaru → **Logs** untuk melihat pesan error Python. |
+| PythonAnywhere: "Something went wrong" | Buka **error log** di tab **Web**. Biasanya path di file WSGI salah atau virtualenv belum diisi. |
+| `No matching distribution found for xgboost-cpu` | Versi Python di bawah 3.10. Buat ulang virtualenv dengan Python yang lebih baru. |
 | Tampilan tanpa CSS | Pastikan folder `web/static` ikut terekstrak. |
-| Error lain | Buka file `stderr.log` di folder `fraudguard` lewat File Manager. |
-
-### Alternatif: Render
-
-Repo ini juga punya [`render.yaml`](render.yaml) untuk deploy ke [Render](https://render.com) (New → Blueprint → pilih repo).
 
 ---
 

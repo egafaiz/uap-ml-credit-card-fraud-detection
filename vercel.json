@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{data/creditcard.csv.gz,src/**,docs/**,scripts/**,models/ffnn_model.keras,models/scaler.joblib,reports/*_history.json,reports/xgboost_tuning.json,**/__pycache__/**}"
+    }
+  }
+}
