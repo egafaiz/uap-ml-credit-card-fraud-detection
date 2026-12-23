@@ -4,90 +4,81 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FraudGuard · Deteksi Fraud Kartu Kredit</title>
-  <meta name="description" content="Deteksi transaksi kartu kredit fraud dengan Feedforward Neural Network dan XGBoost, dilengkapi Explainable AI (SHAP).">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <meta name="description" content="Deteksi transaksi kartu kredit fraud dengan Feedforward Neural Network dan XGBoost, dilengkapi penjelasan SHAP.">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-
-  <!-- ============================ NAVBAR ============================ -->
-  <header class="nav" id="nav">
-    <div class="container nav-inner">
-      <a href="#top" class="brand"><span class="brand-icon">🛡️</span><span>Fraud<span class="grad">Guard</span></span></a>
-      <nav class="nav-links" id="navLinks">
-        <a href="#cek">Cek Transaksi</a>
-        <a href="#batch">Prediksi Batch</a>
-        <a href="#performa">Performa Model</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#top" class="brand">FraudGuard</a>
+      <nav class="nav" id="navLinks">
+        <a href="#cek">Cek transaksi</a>
+        <a href="#batch">Batch CSV</a>
+        <a href="#performa">Performa</a>
         <a href="#dataset">Dataset</a>
-        <a href="#tentang">Tentang</a>
+        <a href="#metode">Metode</a>
       </nav>
-      <button class="nav-toggle" id="navToggle" aria-label="Menu">☰</button>
+      <button class="nav-toggle" id="navToggle" aria-label="Buka menu">Menu</button>
     </div>
   </header>
 
-  <!-- ============================ HERO ============================ -->
-  <section class="hero" id="top">
-    <div class="container hero-grid">
-      <div class="hero-text reveal">
-        <span class="pill">UAP Machine Learning 2026 · Tema Economy</span>
-        <h1>Deteksi transaksi kartu kredit <span class="grad">fraud</span> dalam hitungan milidetik</h1>
-        <p class="lead">Dua model, <b>Feedforward Neural Network</b> dan <b>XGBoost</b>, menilai setiap transaksi.
-          <b>SHAP</b> lalu menjelaskan fitur mana yang membuat transaksi itu terlihat mencurigakan.</p>
-        <div class="hero-cta">
-          <a href="#cek" class="btn btn-primary">Coba sekarang →</a>
-          <a href="#performa" class="btn btn-ghost">Lihat hasil model</a>
-        </div>
-        <div class="hero-stats">
-          <div><b data-count="284807">0</b><span>transaksi dilatih</span></div>
-          <div><b data-count="0.837" data-decimals="3">0</b><span>F1-score XGBoost</span></div>
-          <div><b data-count="0.931" data-decimals="3">0</b><span>precision XGBoost</span></div>
+  <!-- ============================ INTRO ============================ -->
+  <section class="intro" id="top">
+    <div class="wrap intro-grid">
+      <div>
+        <p class="kicker">UAP Machine Learning 2026 · Lab Informatika UMM</p>
+        <h1>Deteksi transaksi kartu kredit fraud</h1>
+        <p class="lede">Setiap transaksi dinilai oleh dua model, Feedforward Neural Network dan XGBoost. Untuk setiap keputusan, SHAP menunjukkan fitur mana yang paling berpengaruh.</p>
+        <p class="lede-sub">Model dilatih dengan 284.807 transaksi kartu kredit dari Eropa (September 2013). Hanya 492 transaksi di antaranya fraud.</p>
+        <div class="intro-actions">
+          <a href="#cek" class="btn btn-ink">Cek transaksi</a>
+          <a href="#performa" class="link-arrow">Lihat hasil evaluasi</a>
         </div>
       </div>
-      <div class="hero-visual reveal">
-        <div class="card-3d">
-          <div class="cc">
-            <div class="cc-top"><span class="chip"></span><span class="cc-brand">FRAUDGUARD</span></div>
-            <div class="cc-number">4532 •••• •••• 0821</div>
-            <div class="cc-bottom"><span>CARD HOLDER<br><b>EGA</b></span><span>VALID<br><b>12/30</b></span></div>
-          </div>
-          <div class="scan-line"></div>
+
+      <aside class="ledger" aria-label="Ringkasan hasil di data test">
+        <div class="ledger-head">
+          <span>Data test</span>
+          <span class="mono" id="ledgerSize">42.559 transaksi</span>
         </div>
-        <div class="float-badge fb-1"><span class="dot dot-red"></span> V14 = −9,3 → <b>mencurigakan</b></div>
-        <div class="float-badge fb-2"><span class="dot dot-green"></span> 2/2 model setuju</div>
-      </div>
+        <table class="ledger-table">
+          <thead><tr><th></th><th>FFNN</th><th>XGBoost</th></tr></thead>
+          <tbody id="ledgerBody">
+            <tr><td>F1-score</td><td>–</td><td>–</td></tr>
+          </tbody>
+        </table>
+        <p class="ledger-note" id="ledgerNote"></p>
+      </aside>
     </div>
   </section>
 
   <main>
     <!-- ============================ CEK TRANSAKSI ============================ -->
     <section class="section" id="cek">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">01 · Cek Transaksi</span>
-          <h2>Uji satu transaksi</h2>
-          <p>Pilih transaksi dari data test (data yang tidak pernah dilihat model saat training) atau ubah nilai fiturnya, lalu lihat keputusan kedua model.</p>
-        </div>
+      <div class="wrap">
+        <header class="section-head">
+          <h2>Cek transaksi</h2>
+          <p>Contoh transaksi diambil dari data test, jadi model belum pernah melihatnya saat training. Geser nilai fitur untuk melihat bagaimana keputusan berubah.</p>
+        </header>
 
         <div class="check-grid">
-          <!-- input panel -->
-          <div class="panel reveal">
-            <div class="panel-title">📥 Data transaksi</div>
+          <div class="pane">
+            <div class="pane-label">Input</div>
 
-            <label class="field-label">Pilih contoh transaksi</label>
-            <div class="seg" id="sampleFilter">
+            <label class="field-label" for="sampleSelect">Contoh transaksi</label>
+            <div class="seg" id="sampleFilter" role="group" aria-label="Filter contoh">
               <button data-f="all" class="active">Semua</button>
               <button data-f="1">Fraud</button>
               <button data-f="0">Normal</button>
             </div>
-            <div class="row gap">
+            <div class="row gap select-row">
               <select id="sampleSelect" class="input"></select>
-              <button class="btn btn-small btn-danger-soft" id="randFraud" title="Acak transaksi fraud">🎲 Fraud</button>
-              <button class="btn btn-small btn-success-soft" id="randNormal" title="Acak transaksi normal">🎲 Normal</button>
+              <button class="btn btn-line btn-sm" id="randFraud">Acak fraud</button>
+              <button class="btn btn-line btn-sm" id="randNormal">Acak normal</button>
             </div>
             <div class="actual-label" id="actualLabel"></div>
 
@@ -102,44 +93,44 @@
               </div>
             </div>
 
-            <label class="field-label">Fitur paling berpengaruh <span class="muted">(geser untuk melihat efeknya)</span></label>
+            <label class="field-label">Tujuh fitur dengan pengaruh terbesar</label>
             <div id="keySliders" class="sliders"></div>
 
             <details class="more">
-              <summary>Semua fitur PCA (V1 sampai V28)</summary>
+              <summary>Fitur PCA lainnya (V1 sampai V28)</summary>
               <div id="allFeatures" class="feat-grid"></div>
             </details>
 
-            <div class="row gap mt">
-              <button class="btn btn-primary grow" id="predictBtn">🔍 Analisis transaksi</button>
-              <button class="btn btn-ghost" id="resetBtn" title="Kembalikan nilai asli">↺</button>
+            <div class="row gap actions">
+              <button class="btn btn-ink grow" id="predictBtn">Analisis</button>
+              <button class="btn btn-line" id="resetBtn">Reset</button>
             </div>
-            <label class="auto"><input type="checkbox" id="autoPredict" checked> Analisis otomatis saat nilai berubah</label>
+            <label class="auto"><input type="checkbox" id="autoPredict" checked> Analisis ulang setiap nilai berubah</label>
           </div>
 
-          <!-- result panel -->
-          <div class="panel result reveal" id="resultPanel">
+          <div class="pane" id="resultPanel">
+            <div class="pane-label">Hasil</div>
             <div class="verdict" id="verdict">
-              <div class="verdict-icon">⏳</div>
-              <div><div class="verdict-title">Menunggu analisis</div><div class="verdict-sub">Pilih transaksi di sebelah kiri</div></div>
+              <div class="verdict-title">Belum ada hasil</div>
+              <div class="verdict-sub">Pilih transaksi di kolom kiri.</div>
             </div>
 
-            <div class="gauges">
-              <div class="gauge" id="gaugeFFNN">
-                <svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-fg" cx="60" cy="60" r="50"/><line class="g-th" x1="103" y1="60" x2="117" y2="60"/></svg>
-                <div class="g-center"><b class="g-val">–</b><span>FFNN</span></div>
-                <div class="g-foot">threshold <span class="g-thv mono"></span></div>
+            <div class="probs">
+              <div class="prob" id="gaugeFFNN">
+                <div class="prob-top"><span>FFNN</span><b class="mono g-val">–</b></div>
+                <div class="prob-track"><div class="prob-fill"></div><div class="prob-th"></div></div>
+                <div class="prob-foot">threshold <span class="mono g-thv"></span></div>
               </div>
-              <div class="gauge" id="gaugeXGB">
-                <svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-fg" cx="60" cy="60" r="50"/><line class="g-th" x1="103" y1="60" x2="117" y2="60"/></svg>
-                <div class="g-center"><b class="g-val">–</b><span>XGBoost</span></div>
-                <div class="g-foot">threshold <span class="g-thv mono"></span></div>
+              <div class="prob" id="gaugeXGB">
+                <div class="prob-top"><span>XGBoost</span><b class="mono g-val">–</b></div>
+                <div class="prob-track"><div class="prob-fill"></div><div class="prob-th"></div></div>
+                <div class="prob-foot">threshold <span class="mono g-thv"></span></div>
               </div>
             </div>
 
-            <div class="panel-title mt">🧠 Kenapa model memutuskan begitu? <span class="tag">SHAP · XGBoost</span></div>
-            <p class="explain" id="explainText">Penjelasan akan muncul setelah analisis.</p>
-            <div class="shap-legend"><span><i class="sw sw-red"></i>mendorong ke fraud</span><span><i class="sw sw-blue"></i>mendorong ke normal</span></div>
+            <h3 class="sub-head">Kontribusi fitur <span class="muted">(SHAP, model XGBoost)</span></h3>
+            <p class="explain" id="explainText"></p>
+            <div class="shap-legend"><span><i class="sw sw-fraud"></i>menaikkan risiko fraud</span><span><i class="sw sw-ok"></i>menurunkan risiko fraud</span></div>
             <div id="shapChart" class="shap-chart"></div>
           </div>
         </div>
@@ -147,144 +138,129 @@
     </section>
 
     <!-- ============================ BATCH ============================ -->
-    <section class="section alt" id="batch">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">02 · Prediksi Batch</span>
-          <h2>Periksa ribuan transaksi sekaligus</h2>
-          <p>Unggah file CSV dengan kolom <code>Time</code>, <code>V1</code> sampai <code>V28</code>, dan <code>Amount</code>. Jika ada kolom <code>Class</code>, aplikasi ikut menghitung precision, recall, dan F1.</p>
-        </div>
+    <section class="section" id="batch">
+      <div class="wrap">
+        <header class="section-head">
+          <h2>Batch CSV</h2>
+          <p>File CSV minimal berisi kolom <code>Time</code>, <code>V1</code> sampai <code>V28</code>, dan <code>Amount</code>. Jika ada kolom <code>Class</code>, precision, recall, dan F1 ikut dihitung. File dibaca di browser dan dikirim ke server per 2.000 baris, maksimal 50.000 baris.</p>
+        </header>
 
-        <div class="panel reveal">
-          <div class="dropzone" id="dropzone">
-            <input type="file" id="fileInput" accept=".csv" hidden>
-            <div class="dz-icon">📂</div>
-            <div class="dz-title">Tarik file CSV ke sini atau <u>klik untuk memilih</u></div>
-            <div class="dz-sub">Maksimal 50.000 baris. File dibaca di browser lalu dikirim bertahap.</div>
-          </div>
-          <div class="row gap center mt">
-            <button class="btn btn-ghost" id="useSample">⚡ Pakai 200 contoh transaksi</button>
-            <a class="btn btn-ghost" href="/download/sample_transactions.csv">⬇️ Unduh contoh CSV</a>
-          </div>
-          <div class="error" id="batchError" hidden></div>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <input type="file" id="fileInput" accept=".csv" hidden>
+          <div class="dz-title">Tarik file CSV ke sini, atau <u>pilih file</u></div>
+          <div class="dz-sub">Contoh format: <a href="/download/sample_transactions.csv" id="sampleLink">sample_transactions.csv</a> (200 transaksi)</div>
         </div>
+        <div class="row gap mt-s">
+          <button class="btn btn-line" id="useSample">Pakai 200 contoh transaksi</button>
+        </div>
+        <div class="error" id="batchError" hidden></div>
 
         <div id="batchResult" hidden>
-          <div class="stat-cards">
-            <div class="stat reveal"><span>Total transaksi</span><b id="bTotal">0</b></div>
-            <div class="stat reveal stat-red"><span>Ditandai fraud</span><b id="bFlagged">0</b></div>
-            <div class="stat reveal stat-amber"><span>Risiko tinggi (2/2 model)</span><b id="bHigh">0</b></div>
-            <div class="stat reveal"><span>Nominal ditandai</span><b id="bAmount">€0</b></div>
-          </div>
+          <dl class="figures">
+            <div><dt>Transaksi</dt><dd id="bTotal">0</dd></div>
+            <div><dt>Ditandai fraud</dt><dd id="bFlagged" class="c-fraud">0</dd></div>
+            <div><dt>Disepakati 2 model</dt><dd id="bHigh">0</dd></div>
+            <div><dt>Nominal ditandai</dt><dd id="bAmount">€0</dd></div>
+          </dl>
 
-          <div class="panel" id="batchEval" hidden>
-            <div class="panel-title">🎯 Dibandingkan dengan label asli <span class="muted" id="bActual"></span></div>
+          <div id="batchEval" hidden>
+            <h3 class="sub-head">Dibandingkan dengan label asli <span class="muted" id="bActual"></span></h3>
             <div class="table-wrap"><table class="table" id="evalTable"></table></div>
           </div>
 
-          <div class="panel">
-            <div class="row between wrap gap">
-              <div class="panel-title">📋 Hasil prediksi <span class="muted">(diurutkan dari risiko tertinggi)</span></div>
-              <div class="row gap">
-                <div class="seg" id="rowFilter">
-                  <button data-f="all" class="active">Semua</button>
-                  <button data-f="flag">Ditandai</button>
-                </div>
-                <button class="btn btn-small btn-ghost" id="downloadResult">⬇️ CSV hasil</button>
+          <div class="row between wrap-row gap table-tools">
+            <h3 class="sub-head">Hasil per transaksi <span class="muted">(urut dari probabilitas XGBoost tertinggi)</span></h3>
+            <div class="row gap">
+              <div class="seg" id="rowFilter" role="group">
+                <button data-f="all" class="active">Semua</button>
+                <button data-f="flag">Hanya ditandai</button>
               </div>
+              <button class="btn btn-line btn-sm" id="downloadResult">Unduh CSV</button>
             </div>
-            <div class="table-wrap tall"><table class="table" id="resultTable"></table></div>
           </div>
+          <div class="table-wrap tall"><table class="table" id="resultTable"></table></div>
         </div>
       </div>
     </section>
 
     <!-- ============================ PERFORMA ============================ -->
     <section class="section" id="performa">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">03 · Performa Model</span>
-          <h2>FFNN vs XGBoost</h2>
-          <p id="perfIntro">Hasil evaluasi pada data test.</p>
+      <div class="wrap">
+        <header class="section-head">
+          <h2>Performa model</h2>
+          <p id="perfIntro">Evaluasi pada data test.</p>
+        </header>
+
+        <div class="perf-grid">
+          <div class="table-wrap">
+            <table class="table compare" id="compareTable"></table>
+          </div>
+          <div class="perf-notes" id="perfNotes"></div>
         </div>
 
-        <div class="versus reveal">
-          <div class="model-card" id="cardFFNN"></div>
-          <div class="vs">VS</div>
-          <div class="model-card" id="cardXGB"></div>
-        </div>
-
-        <div class="panel reveal">
-          <div class="panel-title">📏 Perbandingan metrik</div>
-          <div id="metricBars" class="metric-bars"></div>
-        </div>
-
-        <div class="panel reveal">
-          <div class="tabs" id="figTabs">
+        <div class="figs">
+          <div class="tabs" id="figTabs" role="tablist">
             <button data-fig="confusion_matrix.png" class="active">Confusion matrix</button>
-            <button data-fig="roc_pr_curves.png">Kurva ROC & PR</button>
+            <button data-fig="roc_pr_curves.png">ROC dan PR</button>
             <button data-fig="training_history.png">Riwayat training</button>
             <button data-fig="shap_summary.png">SHAP summary</button>
             <button data-fig="shap_importance.png">SHAP importance</button>
           </div>
-          <div class="fig-frame"><img id="figImg" src="/figures/confusion_matrix.png" alt="grafik evaluasi" loading="lazy"></div>
+          <figure class="fig-frame"><img id="figImg" src="/figures/confusion_matrix.png" alt="Confusion matrix FFNN dan XGBoost"></figure>
         </div>
       </div>
     </section>
 
     <!-- ============================ DATASET ============================ -->
-    <section class="section alt" id="dataset">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">04 · Dataset</span>
-          <h2>Credit Card Fraud Detection</h2>
-          <p>Transaksi kartu kredit pemegang kartu di Eropa selama dua hari pada September 2013, dirilis oleh Worldline dan Machine Learning Group ULB. Sumber: <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud" target="_blank" rel="noopener">Kaggle</a>.</p>
-        </div>
-        <div class="stat-cards" id="edaCards"></div>
-        <div class="imbalance reveal">
-          <div class="imb-label"><span>Normal</span><span id="imbNormal"></span></div>
+    <section class="section" id="dataset">
+      <div class="wrap">
+        <header class="section-head">
+          <h2>Dataset</h2>
+          <p>Credit Card Fraud Detection dari Worldline dan Machine Learning Group, Université Libre de Bruxelles. Fitur <code>V1</code> sampai <code>V28</code> adalah hasil PCA karena bank merahasiakan fitur aslinya. Sumber: <a href="https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud" target="_blank" rel="noopener">Kaggle</a>.</p>
+        </header>
+
+        <dl class="figures" id="edaCards"></dl>
+
+        <div class="imbalance">
           <div class="imb-bar"><div class="imb-fraud" id="imbFraud"></div></div>
-          <p class="muted small">Garis merah tipis di kanan adalah porsi transaksi fraud. Karena porsinya sangat kecil, model yang menebak "normal" terus sudah mendapat akurasi 99,83%. Proyek ini menilai model dengan F1-score dan PR-AUC.</p>
+          <div class="imb-label"><span>Normal</span><span id="imbNormal"></span><span class="c-fraud">Fraud</span></div>
+          <p class="note">Garis merah di ujung kanan adalah porsi fraud. Model yang selalu menjawab "normal" sudah mendapat akurasi 99,83%, jadi akurasi tidak bisa dipakai untuk menilai model. Proyek ini memakai F1-score dan PR-AUC.</p>
         </div>
-        <div class="fig-row reveal">
-          <img src="/figures/class_distribution.png" alt="distribusi kelas" loading="lazy">
-          <img src="/figures/feature_correlation.png" alt="korelasi fitur" loading="lazy">
+
+        <div class="fig-row">
+          <figure><img src="/figures/class_distribution.png" alt="Distribusi kelas" loading="lazy"><figcaption>Jumlah transaksi per kelas (skala log)</figcaption></figure>
+          <figure><img src="/figures/feature_correlation.png" alt="Korelasi fitur terhadap Class" loading="lazy"><figcaption>Korelasi setiap fitur dengan label</figcaption></figure>
         </div>
-        <div class="fig-row single reveal">
-          <img src="/figures/amount_time_distribution.png" alt="distribusi amount dan waktu" loading="lazy">
-        </div>
+        <figure class="fig-wide"><img src="/figures/amount_time_distribution.png" alt="Distribusi Amount dan Time" loading="lazy"><figcaption>Median nominal transaksi fraud €9,25, sedangkan transaksi normal €22,00</figcaption></figure>
       </div>
     </section>
 
-    <!-- ============================ TENTANG ============================ -->
-    <section class="section" id="tentang">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">05 · Tentang</span>
-          <h2>Cara kerja FraudGuard</h2>
-        </div>
-        <div class="steps">
-          <div class="step reveal"><b>1</b><h4>Preprocessing</h4><p>Hapus 1.081 baris duplikat, bagi data 70/15/15 secara stratified, lalu standarisasi fitur dengan StandardScaler.</p></div>
-          <div class="step reveal"><b>2</b><h4>Dua model</h4><p>FFNN 3 hidden layer (128-64-32) dengan BatchNorm dan Dropout. XGBoost dengan random search 12 kombinasi.</p></div>
-          <div class="step reveal"><b>3</b><h4>Data tidak seimbang</h4><p>Class weighting dan threshold tuning dari 5-fold cross validation. Model dinilai dengan F1-score dan PR-AUC.</p></div>
-          <div class="step reveal"><b>4</b><h4>Explainable AI</h4><p>SHAP (TreeSHAP) menghitung kontribusi setiap fitur terhadap probabilitas fraud untuk transaksi itu.</p></div>
-        </div>
-        <div class="stack reveal">
-          <span>Python</span><span>TensorFlow</span><span>XGBoost</span><span>scikit-learn</span><span>SHAP</span><span>Flask</span><span>HTML · CSS · JavaScript</span>
-        </div>
+    <!-- ============================ METODE ============================ -->
+    <section class="section" id="metode">
+      <div class="wrap">
+        <header class="section-head">
+          <h2>Metode</h2>
+        </header>
+        <ol class="method">
+          <li><h4>Preprocessing</h4><p>1.081 baris duplikat dihapus. Data dibagi 70/15/15 secara stratified, lalu distandarisasi dengan StandardScaler yang di-fit hanya pada data train.</p></li>
+          <li><h4>Model</h4><p>FFNN dengan tiga hidden layer (128, 64, 32 neuron), BatchNormalization, dan Dropout 0,3. XGBoost dipilih dari 12 kombinasi random search, dengan 170 pohon dan max_depth 8.</p></li>
+          <li><h4>Data tidak seimbang</h4><p>Bobot kelas fraud dinaikkan saat training. Threshold keputusan dipilih dari F1-score tertinggi pada prediksi 5-fold cross validation, bukan memakai 0,5.</p></li>
+          <li><h4>Penjelasan</h4><p>Nilai SHAP dihitung dengan TreeSHAP pada model XGBoost. Nilai positif berarti fitur itu menaikkan log-odds fraud untuk transaksi tersebut.</p></li>
+        </ol>
+        <p class="stack">Dibuat dengan Python, TensorFlow, XGBoost, scikit-learn, SHAP, dan Flask. Frontend ditulis dengan HTML, CSS, dan JavaScript tanpa framework.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="container row between wrap gap">
-      <span>🛡️ FraudGuard · UAP Machine Learning 2026 · Laboratorium Informatika UMM</span>
-      <a href="https://github.com/egafaiz/uap-ml-credit-card-fraud-detection" target="_blank" rel="noopener">GitHub ↗</a>
+    <div class="wrap row between wrap-row gap">
+      <span>FraudGuard · UAP Machine Learning 2026 · Laboratorium Informatika UMM</span>
+      <a href="https://github.com/egafaiz/uap-ml-credit-card-fraud-detection" target="_blank" rel="noopener">Kode sumber di GitHub</a>
     </div>
   </footer>
 
   <div class="lightbox" id="lightbox" hidden><img alt=""></div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
