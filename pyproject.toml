@@ -1,7 +1,7 @@
 [project]
 name = "uap-ml-credit-card-fraud-detection"
-version = "1.0.0"
-description = "Deteksi transaksi kartu kredit fraud menggunakan Feedforward Neural Network dan XGBoost dengan SHAP, berbasis web (Streamlit)."
+version = "2.0.0"
+description = "Deteksi transaksi kartu kredit fraud menggunakan Feedforward Neural Network dan XGBoost dengan SHAP, berbasis web (Flask + HTML/CSS/JavaScript)."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
@@ -9,12 +9,13 @@ dependencies = [
     "xgboost==3.4.1",
     "scikit-learn==1.10.0",
     "shap==0.54.1",
-    "streamlit==1.68.0",
     "pandas==3.1.2",
     "numpy==2.5.5",
     "matplotlib==3.11.2",
     "seaborn==0.13.2",
     "joblib==1.6.0",
+    "flask==3.1.3",
+    "gunicorn==27.0.1",
 ]
 
 [tool.pdm]
@@ -25,5 +26,6 @@ eda = "python src/eda.py"
 train-ffnn = "python src/train_ffnn.py"
 train-xgb = "python src/train_xgboost.py"
 evaluate = "python src/evaluate.py"
-train-all = { composite = ["eda", "train-xgb", "train-ffnn", "evaluate"] }
-app = "streamlit run app/streamlit_app.py"
+export = "python src/export_web_model.py"
+train-all = { composite = ["eda", "train-xgb", "train-ffnn", "evaluate", "export"] }
+app = "python web/app.py"

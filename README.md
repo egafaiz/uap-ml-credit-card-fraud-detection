@@ -11,11 +11,15 @@ Laboratorium Informatika, Universitas Muhammadiyah Malang
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.22-FF6F00?logo=tensorflow&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-3.4-189FDD)
 ![SHAP](https://img.shields.io/badge/XAI-SHAP-8A2BE2)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?logo=streamlit&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-E34F26?logo=html5&logoColor=white)
+![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white)
 
 **[🚀 Live Demo](#-link-live-demo)** · **[📊 Hasil](#-hasil-dan-analisis)** · **[⚙️ Instalasi](#%EF%B8%8F-langkah-instalasi)**
 
 </div>
+
+<p align="center"><img src="docs/screenshots/hero.jpg" width="95%" alt="Tampilan FraudGuard"></p>
 
 ---
 
@@ -60,7 +64,7 @@ Masalah utamanya ada di proporsi data. Dalam dataset ini, hanya **0,17%** transa
 1. Membangun dan membandingkan dua model untuk klasifikasi biner transaksi (normal atau fraud): **Feedforward Neural Network (FFNN)** dan **XGBoost**.
 2. Menangani data yang sangat tidak seimbang dengan *class weighting* dan *threshold tuning*.
 3. Menjelaskan alasan di balik setiap prediksi dengan **SHAP** (Explainable AI).
-4. Menyajikan model dalam aplikasi web interaktif berbasis **Streamlit**.
+4. Menyajikan model dalam aplikasi web mandiri: backend **Flask** dan frontend custom **HTML, CSS, dan JavaScript**.
 
 ---
 
@@ -129,16 +133,23 @@ Temuan EDA:
 
 ```
 uap-ml-credit-card-fraud-detection/
-├── app/
-│   └── streamlit_app.py          # Aplikasi web (4 halaman)
+├── web/                          # Aplikasi web mandiri
+│   ├── app.py                    # Backend Flask (halaman + REST API)
+│   ├── inference.py              # Inference ringan: NumPy + XGBoost, SHAP dari XGBoost
+│   ├── templates/index.html      # Struktur halaman
+│   └── static/
+│       ├── css/style.css         # Tampilan (tema gelap, responsif)
+│       └── js/app.js             # Interaksi, gauge, grafik SHAP, upload CSV
 ├── data/
 │   ├── creditcard.csv.gz         # Dataset lengkap (terkompresi)
 │   ├── sample_transactions.csv   # 200 contoh transaksi untuk demo
 │   └── README.md                 # Kartu dataset
 ├── models/
-│   ├── ffnn_model.keras          # Model FFNN terlatih
+│   ├── ffnn_model.keras          # Model FFNN terlatih (TensorFlow)
+│   ├── ffnn_weights.npz          # Bobot FFNN untuk server web (NumPy)
 │   ├── xgboost_model.json        # Model XGBoost terlatih
 │   ├── scaler.joblib             # StandardScaler (fit di data train)
+│   ├── scaler.json               # Mean dan std scaler untuk server web
 │   └── model_meta.json           # Threshold dan hyperparameter terbaik
 ├── reports/
 │   ├── figures/                  # Semua grafik EDA, evaluasi, dan SHAP
@@ -154,10 +165,14 @@ uap-ml-credit-card-fraud-detection/
 │   ├── train_ffnn.py             # Training model 1: FFNN
 │   ├── train_xgboost.py          # Training model 2: XGBoost + tuning
 │   ├── evaluate.py               # Evaluasi, grafik, SHAP
+│   ├── export_web_model.py       # Ekspor model ke format ringan untuk web
 │   └── utils.py
-├── .streamlit/config.toml        # Tema aplikasi
+├── docs/screenshots/             # Tangkapan layar aplikasi
+├── render.yaml                   # Konfigurasi deploy Render
+├── .python-version               # Versi Python untuk Render (3.12)
 ├── pyproject.toml                # Konfigurasi PDM
-├── requirements.txt              # Dependensi (pip / Streamlit Cloud)
+├── requirements.txt              # Dependensi web saja (ringan, untuk deploy)
+├── requirements-train.txt        # Dependensi lengkap (training + web)
 └── README.md
 ```
 
@@ -180,7 +195,14 @@ cd uap-ml-credit-card-fraud-detection
 
 ### 2. Install dependensi
 
-**Opsi A: PDM** (sesuai modul praktikum)
+Ada dua pilihan, tergantung kebutuhan:
+
+| Kebutuhan | File | Ukuran |
+|---|---|---|
+| Hanya menjalankan web | `requirements.txt` (Flask, XGBoost, NumPy) | sekitar 200 MB |
+| Melatih ulang model + web | `requirements-train.txt` atau `pdm install` | sekitar 2 GB (ada TensorFlow) |
+
+**Opsi A: PDM** (sesuai modul praktikum, memasang semua dependensi)
 
 ```bash
 pip install pdm
@@ -196,7 +218,9 @@ python -m venv .venv
 # macOS / Linux
 source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements.txt          # hanya web
+# atau
+pip install -r requirements-train.txt    # training + web
 ```
 
 ### 3. Jalankan aplikasi web
@@ -208,10 +232,16 @@ Model hasil training sudah tersedia di folder `models/`, jadi aplikasi bisa lang
 pdm run app
 
 # pip
-streamlit run app/streamlit_app.py
+python web/app.py
 ```
 
-Buka `http://localhost:8501` di browser.
+Buka `http://localhost:5000` di browser.
+
+Untuk mode production (seperti di server):
+
+```bash
+gunicorn --chdir web app:app --workers 1 --threads 4 --bind 0.0.0.0:8000
+```
 
 ### 4. (Opsional) Latih ulang model dari awal
 
@@ -221,7 +251,8 @@ Buka `http://localhost:8501` di browser.
 | Training XGBoost | `pdm run train-xgb` | `python src/train_xgboost.py` |
 | Training FFNN | `pdm run train-ffnn` | `python src/train_ffnn.py` |
 | Evaluasi + grafik | `pdm run evaluate` | `python src/evaluate.py` |
-| **Semua sekaligus** | `pdm run train-all` | jalankan keempat perintah di atas berurutan |
+| Ekspor model untuk web | `pdm run export` | `python src/export_web_model.py` |
+| **Semua sekaligus** | `pdm run train-all` | jalankan kelima perintah di atas berurutan |
 
 Di laptop dengan 4 core CPU, seluruh pipeline selesai dalam sekitar 5 menit. GPU tidak diperlukan.
 
@@ -239,7 +270,8 @@ flowchart LR
     E1 --> F[Threshold tuning<br/>5-fold CV]
     E2 --> F
     F --> G[Evaluasi di data test]
-    G --> H[SHAP + Web Streamlit]
+    G --> H[Ekspor model ringan]
+    H --> I[Web Flask + HTML/CSS/JS]
 ```
 
 ### Pembagian Data
@@ -385,41 +417,97 @@ Cara membaca grafik kiri: setiap titik adalah satu transaksi. Warna merah berart
 - **`V12`, `V10`, dan `V11`** melengkapi lima fitur teratas. Pola ini cocok dengan hasil korelasi di tahap EDA.
 - **`Amount`** hanya berada di peringkat 11, sehingga nominal transaksi saja tidak cukup untuk mendeteksi fraud.
 
-Di aplikasi web, setiap transaksi yang dicek mendapat **SHAP waterfall plot** yang menjelaskan prediksi transaksi itu sendiri.
+Di aplikasi web, setiap transaksi yang dicek mendapat **grafik kontribusi SHAP** untuk transaksi itu sendiri, lengkap dengan kalimat penjelasan otomatis.
 
 ---
 
 ## 🌐 Aplikasi Web
 
-Aplikasi Streamlit **FraudGuard** punya empat halaman:
+**FraudGuard** adalah web mandiri (bukan Streamlit). Backend memakai **Flask**, dan frontend ditulis sendiri dengan **HTML, CSS, dan JavaScript** tanpa framework. Tampilannya bertema gelap ala aplikasi fintech dan responsif di HP.
 
-| Halaman | Fitur |
+### Fitur
+
+| Bagian | Fitur |
 |---|---|
-| 🔍 **Cek Transaksi** | Pilih contoh transaksi dari data test atau input 30 fitur secara manual. Hasil berisi verdict, *gauge* probabilitas dari kedua model, dan SHAP waterfall plot. Tombol "Acak fraud" memilih contoh fraud secara acak. |
-| 📂 **Prediksi Batch (CSV)** | Unggah file CSV berisi banyak transaksi. Aplikasi menampilkan ringkasan, tabel probabilitas yang diurutkan dari risiko tertinggi, dan metrik jika file punya kolom `Class`. Hasil bisa diunduh sebagai CSV. |
-| 📊 **Performa Model** | Tabel metrik, confusion matrix, kurva ROC/PR, riwayat training, dan grafik SHAP global. |
-| ℹ️ **Tentang Dataset** | Statistik dataset, penjelasan kolom, dan grafik EDA. |
+| 🔍 **Cek Transaksi** | Pilih contoh transaksi dari data test (filter fraud/normal, tombol acak), atau ubah nilai fitur lewat slider dan input manual. Hasil langsung diperbarui: verdict 3 tingkat (aman, perlu dicek, risiko tinggi), *gauge* probabilitas kedua model dengan penanda threshold, grafik kontribusi SHAP, dan kalimat penjelasan otomatis. |
+| 📂 **Prediksi Batch** | Tarik dan lepas file CSV (maksimal 20.000 baris). Aplikasi menampilkan kartu ringkasan, tabel hasil yang diurutkan dari risiko tertinggi dengan bar probabilitas, filter "hanya yang ditandai", dan tombol unduh CSV hasil. Jika file punya kolom `Class`, aplikasi menghitung precision, recall, dan F1 untuk FFNN, XGBoost, dan gabungan keduanya. |
+| 📊 **Performa Model** | Kartu perbandingan FFNN vs XGBoost, bar metrik beranimasi, dan galeri grafik (confusion matrix, ROC/PR, riwayat training, SHAP) yang bisa diperbesar. |
+| 📦 **Dataset** | Statistik dataset, visualisasi ketimpangan kelas, dan grafik EDA. |
 
-Aturan keputusan: transaksi ditandai **FRAUD** jika minimal satu model memberi probabilitas di atas threshold-nya. Aplikasi juga menampilkan berapa model yang setuju (1/2 atau 2/2).
+Aturan keputusan: transaksi ditandai **FRAUD** jika minimal satu model memberi probabilitas di atas threshold-nya. Jika kedua model setuju (2/2), statusnya **risiko tinggi**.
+
+<p align="center">
+  <img src="docs/screenshots/cek_transaksi.jpg" width="66%">
+  <img src="docs/screenshots/mobile.jpg" width="25%">
+</p>
+<p align="center"><img src="docs/screenshots/prediksi_batch.jpg" width="90%"></p>
+
+### REST API
+
+Frontend memanggil API berikut. Kamu juga bisa memanggilnya langsung, misalnya dengan Postman.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/meta` | Daftar fitur, threshold, metrik, statistik dataset, dan daftar contoh transaksi |
+| `GET` | `/api/sample/<id>` | Nilai 30 fitur dari satu contoh transaksi, misalnya `/api/sample/TRX-0002` |
+| `POST` | `/api/predict` | Prediksi satu transaksi. Body: `{"features": {"Time": 0, "V1": ..., "Amount": 10.5}}` |
+| `POST` | `/api/predict-batch` | Prediksi file CSV (form-data, field `file`) |
+| `GET` | `/health` | Cek server hidup |
+
+Contoh respons `/api/predict`:
+
+```json
+{
+  "proba": {"ffnn": 0.967, "xgboost": 0.998},
+  "verdict": {"fraud": true, "votes": 2, "level": "high", "label": "Risiko tinggi"},
+  "shap": {"base": -3.85, "contributions": [{"feature": "V14", "value": -15.30, "shap": 5.06}, "..."]}
+}
+```
+
+### Kenapa server web tidak memakai TensorFlow?
+
+Hosting gratis hanya memberi RAM 512 MB, sedangkan memuat model dengan TensorFlow saja sudah memakai sekitar 590 MB RAM. Solusinya:
+
+1. **FFNN** dilatih dengan TensorFlow, lalu `src/export_web_model.py` mengekspor bobotnya ke file NumPy. Server menjalankan *forward pass* dengan NumPy. BatchNormalization saat inference hanyalah transformasi linear `x * scale + shift`, dan Dropout tidak aktif, jadi perhitungannya sama persis. Script ekspor membandingkan hasil Keras dan NumPy pada 42.559 transaksi test, dan selisih maksimumnya hanya **3 × 10⁻⁷**.
+2. **SHAP** dihitung dengan fitur bawaan XGBoost (`pred_contribs=True`). XGBoost memakai algoritma TreeSHAP yang sama dengan `shap.TreeExplainer`, dan hasilnya identik (selisih 0).
+3. **Scaler** disimpan sebagai JSON (mean dan standar deviasi), jadi server tidak butuh scikit-learn.
+
+Hasilnya, server web hanya memakai sekitar **170 MB RAM**. Memproses 20.000 transaksi butuh kurang dari 1 detik.
 
 ---
 
 ## 🚀 Link Live Demo
 
-> **🔗 Live Demo:** `[tempel link Streamlit Cloud di sini]`
+> **🔗 Live Demo:** `[tempel link Render di sini]`
 
-### Cara Deploy ke Streamlit Community Cloud
+### Pilihan Hosting
+
+| Platform | Paket gratis | Cocok? |
+|---|---|---|
+| **Render** | 512 MB RAM, 0,1 CPU, 750 jam/bulan, tidur setelah 15 menit tanpa pengunjung | ✅ **Dipakai.** Aplikasi butuh sekitar 170 MB RAM. |
+| Hugging Face Spaces | Sejak pertengahan 2026, Space Docker di CPU gratis untuk akun baru dilaporkan butuh langganan PRO | ❌ |
+| Streamlit Community Cloud | Hanya untuk aplikasi Streamlit | ❌ (proyek ini web mandiri) |
+
+### Cara Deploy ke Render
 
 1. Pastikan repository ini **public** di GitHub.
-2. Buka [share.streamlit.io](https://share.streamlit.io) dan login dengan akun GitHub.
-3. Klik **Create app** → **Deploy a public app from GitHub**.
-4. Isi formulir:
-   - **Repository:** `egafaiz/uap-ml-credit-card-fraud-detection`
-   - **Branch:** `main`
-   - **Main file path:** `app/streamlit_app.py`
-5. Buka **Advanced settings** dan pilih **Python 3.12**.
-6. Klik **Deploy**. Proses instalasi pertama memakan waktu sekitar 5 sampai 10 menit karena TensorFlow berukuran besar.
-7. Salin URL aplikasi (format `https://<nama-app>.streamlit.app`) ke bagian atas ini.
+2. Buka [dashboard.render.com](https://dashboard.render.com) dan daftar atau login dengan akun GitHub.
+3. Klik **New +** → **Blueprint**, lalu pilih repository `egafaiz/uap-ml-credit-card-fraud-detection`.
+4. Render membaca file [`render.yaml`](render.yaml) secara otomatis. Klik **Apply** atau **Deploy Blueprint**.
+
+   Jika ingin mengisi manual lewat **New +** → **Web Service**, gunakan isian berikut:
+
+   | Isian | Nilai |
+   |---|---|
+   | Runtime | Python 3 |
+   | Build Command | `pip install -r requirements.txt` |
+   | Start Command | `gunicorn --chdir web app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT` |
+   | Instance Type | **Free** |
+
+5. Tunggu build selesai (sekitar 2 sampai 4 menit). Render memakai Python 3.12 sesuai file `.python-version`.
+6. Salin URL aplikasi (format `https://fraudguard-xxxx.onrender.com`) ke bagian atas ini.
+
+> ⚠️ Di paket gratis, server tidur setelah 15 menit tanpa pengunjung dan butuh sekitar 1 menit untuk bangun lagi. **Buka link demo 2 sampai 3 menit sebelum presentasi** supaya server sudah siap.
 
 ---
 
