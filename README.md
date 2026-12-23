@@ -138,8 +138,8 @@ uap-ml-credit-card-fraud-detection/
 │   ├── inference.py              # Inference ringan: NumPy + XGBoost, SHAP dari XGBoost
 │   ├── templates/index.html      # Struktur halaman
 │   └── static/
-│       ├── css/style.css         # Tampilan (tema terang, responsif)
-│       └── js/app.js             # Interaksi, bar probabilitas, grafik SHAP, upload CSV
+│       ├── css/style.css         # Tampilan (tema gelap, responsif)
+│       └── js/app.js             # Interaksi, gauge, grafik SHAP, upload CSV
 ├── data/
 │   ├── creditcard.csv.gz         # Dataset lengkap (terkompresi)
 │   ├── sample_transactions.csv   # 200 contoh transaksi untuk demo
@@ -430,18 +430,18 @@ Di aplikasi web, setiap transaksi yang dicek mendapat **grafik kontribusi SHAP**
 
 ## 🌐 Aplikasi Web
 
-**FraudGuard** adalah web mandiri (bukan Streamlit). Backend memakai **Flask**, dan frontend ditulis sendiri dengan **HTML, CSS, dan JavaScript** tanpa framework. Tampilannya dibuat seperti laporan analis: latar terang, tabel angka, dan warna merah hanya untuk fraud. Halaman ini juga responsif di HP.
+**FraudGuard** adalah web mandiri (bukan Streamlit). Backend memakai **Flask**, dan frontend ditulis sendiri dengan **HTML, CSS, dan JavaScript** tanpa framework. Tampilannya bertema gelap ala aplikasi fintech dan responsif di HP.
 
 ### Fitur
 
 | Bagian | Fitur |
 |---|---|
-| **Cek transaksi** | Pilih contoh transaksi dari data test (filter fraud/normal, tombol acak), atau ubah nilai fitur lewat slider dan input manual. Hasil langsung diperbarui: keputusan (normal, perlu dicek, fraud), bar probabilitas kedua model dengan garis threshold, grafik kontribusi SHAP, dan satu kalimat yang menyebut fitur paling berpengaruh. |
-| **Batch CSV** | Tarik dan lepas file CSV (maksimal 50.000 baris). Browser membaca file itu sendiri lalu mengirimnya ke server per 2.000 baris, sehingga setiap request hanya sekitar 1 MB dan lolos batas 4,5 MB di Vercel. Progresnya tampil di tombol. Aplikasi menampilkan ringkasan angka, tabel hasil yang diurutkan dari risiko tertinggi dengan bar probabilitas, filter "hanya yang ditandai", dan tombol unduh CSV hasil. Jika file punya kolom `Class`, aplikasi menghitung precision, recall, dan F1 untuk FFNN, XGBoost, dan gabungan keduanya. |
-| **Performa** | Tabel perbandingan FFNN dan XGBoost (nilai yang lebih baik dicetak tebal), catatan analisis, dan galeri grafik (confusion matrix, ROC/PR, riwayat training, SHAP) yang bisa diperbesar. |
-| **Dataset** | Statistik dataset, visualisasi ketimpangan kelas, dan grafik EDA. |
+| 🔍 **Cek Transaksi** | Pilih contoh transaksi dari data test (filter fraud/normal, tombol acak), atau ubah nilai fitur lewat slider dan input manual. Hasil langsung diperbarui: verdict 3 tingkat (aman, perlu dicek, risiko tinggi), *gauge* probabilitas kedua model dengan penanda threshold, grafik kontribusi SHAP, dan kalimat penjelasan otomatis. |
+| 📂 **Prediksi Batch** | Tarik dan lepas file CSV (maksimal 50.000 baris). Browser membaca file itu sendiri lalu mengirimnya ke server per 2.000 baris, sehingga setiap request hanya sekitar 1 MB dan lolos batas 4,5 MB di Vercel. Progresnya tampil di tombol. Aplikasi menampilkan kartu ringkasan, tabel hasil yang diurutkan dari risiko tertinggi dengan bar probabilitas, filter "hanya yang ditandai", dan tombol unduh CSV hasil. Jika file punya kolom `Class`, aplikasi menghitung precision, recall, dan F1 untuk FFNN, XGBoost, dan gabungan keduanya. |
+| 📊 **Performa Model** | Kartu perbandingan FFNN vs XGBoost, bar metrik beranimasi, dan galeri grafik (confusion matrix, ROC/PR, riwayat training, SHAP) yang bisa diperbesar. |
+| 📦 **Dataset** | Statistik dataset, visualisasi ketimpangan kelas, dan grafik EDA. |
 
-Aturan keputusan: transaksi ditandai **FRAUD** jika minimal satu model memberi probabilitas di atas threshold-nya. Jika hanya satu model yang menandai, statusnya **perlu dicek**. Jika keduanya menandai, statusnya **fraud, 2 model**.
+Aturan keputusan: transaksi ditandai **FRAUD** jika minimal satu model memberi probabilitas di atas threshold-nya. Jika kedua model setuju (2/2), statusnya **risiko tinggi**.
 
 <p align="center">
   <img src="docs/screenshots/cek_transaksi.jpg" width="66%">
