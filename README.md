@@ -13,7 +13,7 @@ Laboratorium Informatika, Universitas Muhammadiyah Malang
 ![SHAP](https://img.shields.io/badge/XAI-SHAP-8A2BE2)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
 ![Frontend](https://img.shields.io/badge/Frontend-HTML%20%C2%B7%20CSS%20%C2%B7%20JS-E34F26?logo=html5&logoColor=white)
-![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white)
+![cPanel](https://img.shields.io/badge/Deploy-cPanel-FF6C2C?logo=cpanel&logoColor=white)
 
 **[🚀 Live Demo](#-link-live-demo)** · **[📊 Hasil](#-hasil-dan-analisis)** · **[⚙️ Instalasi](#%EF%B8%8F-langkah-instalasi)**
 
@@ -168,7 +168,10 @@ uap-ml-credit-card-fraud-detection/
 │   ├── export_web_model.py       # Ekspor model ke format ringan untuk web
 │   └── utils.py
 ├── docs/screenshots/             # Tangkapan layar aplikasi
-├── render.yaml                   # Konfigurasi deploy Render
+├── passenger_wsgi.py             # Entry point untuk cPanel (Setup Python App)
+├── scripts/make_cpanel_zip.py    # Membuat zip berisi file web saja untuk hosting
+├── requirements-cpanel.txt       # Dependensi web untuk cPanel (versi fleksibel)
+├── render.yaml                   # Konfigurasi deploy Render (alternatif)
 ├── .python-version               # Versi Python untuk Render (3.12)
 ├── pyproject.toml                # Konfigurasi PDM
 ├── requirements.txt              # Dependensi web saja (ringan, untuk deploy)
@@ -466,48 +469,94 @@ Contoh respons `/api/predict`:
 
 ### Kenapa server web tidak memakai TensorFlow?
 
-Hosting gratis hanya memberi RAM 512 MB, sedangkan memuat model dengan TensorFlow saja sudah memakai sekitar 590 MB RAM. Solusinya:
+Shared hosting dan hosting gratis biasanya membatasi RAM, sedangkan memuat model dengan TensorFlow saja sudah memakai sekitar 590 MB RAM. Solusinya:
 
 1. **FFNN** dilatih dengan TensorFlow, lalu `src/export_web_model.py` mengekspor bobotnya ke file NumPy. Server menjalankan *forward pass* dengan NumPy. BatchNormalization saat inference hanyalah transformasi linear `x * scale + shift`, dan Dropout tidak aktif, jadi perhitungannya sama persis. Script ekspor membandingkan hasil Keras dan NumPy pada 42.559 transaksi test, dan selisih maksimumnya hanya **3 × 10⁻⁷**.
 2. **SHAP** dihitung dengan fitur bawaan XGBoost (`pred_contribs=True`). XGBoost memakai algoritma TreeSHAP yang sama dengan `shap.TreeExplainer`, dan hasilnya identik (selisih 0).
 3. **Scaler** disimpan sebagai JSON (mean dan standar deviasi), jadi server tidak butuh scikit-learn.
 
-Hasilnya, server web hanya memakai sekitar **170 MB RAM**. Memproses 20.000 transaksi butuh kurang dari 1 detik.
+Hasilnya, server web hanya memakai sekitar **175 MB RAM** di puncaknya. Memproses 20.000 transaksi butuh kurang dari 1 detik.
 
 ---
 
 ## 🚀 Link Live Demo
 
-> **🔗 Live Demo:** `[tempel link Render di sini]`
+> **🔗 Live Demo:** `[tempel link website di sini]`
 
-### Pilihan Hosting
+Aplikasi di-deploy ke shared hosting **cPanel** (NyanHosting) memakai menu **Setup Python App** (Phusion Passenger). File `passenger_wsgi.py` di root repo sudah disiapkan untuk itu.
 
-| Platform | Paket gratis | Cocok? |
-|---|---|---|
-| **Render** | 512 MB RAM, 0,1 CPU, 750 jam/bulan, tidur setelah 15 menit tanpa pengunjung | ✅ **Dipakai.** Aplikasi butuh sekitar 170 MB RAM. |
-| Hugging Face Spaces | Sejak pertengahan 2026, Space Docker di CPU gratis untuk akun baru dilaporkan butuh langganan PRO | ❌ |
-| Streamlit Community Cloud | Hanya untuk aplikasi Streamlit | ❌ (proyek ini web mandiri) |
+### Kebutuhan Sumber Daya (hasil pengukuran)
 
-### Cara Deploy ke Render
+| Komponen | Ukuran |
+|---|---|
+| File aplikasi (`fraudguard-cpanel.zip` setelah diekstrak) | 1,7 MB, 23 file |
+| Library Python (Flask, XGBoost, NumPy, SciPy) di virtualenv | sekitar 200 MB, sekitar 3.000 file |
+| Cache pip saat instalasi (bisa dihapus setelahnya) | sekitar 60 MB |
+| **Total storage** | **sekitar 210 MB** (puncak sekitar 270 MB saat instalasi) |
+| RAM saat idle | sekitar 60 MB |
+| RAM puncak (memproses 20.000 transaksi) | sekitar 175 MB |
+| Versi Python | **3.10 atau lebih baru** |
 
-1. Pastikan repository ini **public** di GitHub.
-2. Buka [dashboard.render.com](https://dashboard.render.com) dan daftar atau login dengan akun GitHub.
-3. Klik **New +** → **Blueprint**, lalu pilih repository `egafaiz/uap-ml-credit-card-fraud-detection`.
-4. Render membaca file [`render.yaml`](render.yaml) secara otomatis. Klik **Apply** atau **Deploy Blueprint**.
+Paket **Standart (1 GB)** sudah cukup. Paket Mini (512 MB) secara teknis muat, tetapi sisa ruangnya sempit untuk email dan log.
 
-   Jika ingin mengisi manual lewat **New +** → **Web Service**, gunakan isian berikut:
+### Cara Deploy ke cPanel (NyanHosting)
+
+**1. Siapkan file aplikasi**
+
+Di komputer, jalankan perintah berikut dari root repo untuk membuat `fraudguard-cpanel.zip`. File ini berisi hanya yang dibutuhkan web, tanpa dataset 65 MB dan kode training.
+
+```bash
+python scripts/make_cpanel_zip.py
+```
+
+**2. Upload ke hosting**
+
+1. Login ke cPanel, buka **File Manager**.
+2. Buat folder baru di home, misalnya `fraudguard` (sejajar dengan `public_html`, bukan di dalamnya).
+3. Masuk ke folder itu, **Upload** `fraudguard-cpanel.zip`, lalu klik kanan → **Extract**.
+
+**3. Buat aplikasi Python**
+
+1. Kembali ke cPanel, buka **Setup Python App** → **Create Application**.
+2. Isi formulir:
 
    | Isian | Nilai |
    |---|---|
-   | Runtime | Python 3 |
-   | Build Command | `pip install -r requirements.txt` |
-   | Start Command | `gunicorn --chdir web app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT` |
-   | Instance Type | **Free** |
+   | Python version | versi tertinggi yang tersedia (minimal **3.10**) |
+   | Application root | `fraudguard` |
+   | Application URL | domain atau subdomain kamu |
+   | Application startup file | `passenger_wsgi.py` |
+   | Application Entry point | `application` |
 
-5. Tunggu build selesai (sekitar 2 sampai 4 menit). Render memakai Python 3.12 sesuai file `.python-version`.
-6. Salin URL aplikasi (format `https://fraudguard-xxxx.onrender.com`) ke bagian atas ini.
+3. Klik **Create**.
 
-> ⚠️ Di paket gratis, server tidur setelah 15 menit tanpa pengunjung dan butuh sekitar 1 menit untuk bangun lagi. **Buka link demo 2 sampai 3 menit sebelum presentasi** supaya server sudah siap.
+**4. Pasang library**
+
+Di halaman aplikasi yang baru dibuat, pada bagian **Configuration files**, ketik `requirements-cpanel.txt`, klik **Add**, lalu klik **Run Pip Install**. Tunggu 2 sampai 5 menit.
+
+Jika paket hosting punya **Terminal** atau SSH, cara ini lebih cepat dan hemat storage. Salin perintah `source ...` yang tampil di bagian atas halaman Setup Python App, lalu:
+
+```bash
+source /home/USERNAME/virtualenv/fraudguard/3.12/bin/activate && cd ~/fraudguard
+pip install --no-cache-dir -r requirements-cpanel.txt
+```
+
+**5. Jalankan**
+
+Klik **Restart** di halaman Setup Python App, lalu buka domain kamu. Cek juga `https://domainkamu/health`, yang harus menampilkan `{"status": "ok"}`.
+
+### Jika Terjadi Error
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| Halaman "Incomplete response" atau error 503 | Library belum terpasang. Ulangi langkah 4, lalu **Restart**. |
+| `No matching distribution found for xgboost-cpu` | Versi Python di bawah 3.10. Hapus aplikasi, buat ulang dengan versi Python lebih baru. |
+| Tampilan tanpa CSS | Pastikan folder `web/static` ikut terekstrak. |
+| Error lain | Buka file `stderr.log` di folder `fraudguard` lewat File Manager. |
+
+### Alternatif: Render
+
+Repo ini juga punya [`render.yaml`](render.yaml) untuk deploy ke [Render](https://render.com) (New → Blueprint → pilih repo).
 
 ---
 
