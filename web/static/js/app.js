@@ -166,7 +166,7 @@ async function predict() {
     setGauge("#gaugeXGB", r.proba.xgboost, r.thresholds.xgboost);
     renderShap(r.shap.contributions);
   } catch (e) {
-    toast(e.message);
+    toast("⚠️ " + e.message);
   } finally {
     btn.classList.remove("loading");
   }
@@ -176,13 +176,13 @@ function renderVerdict(r) {
   const v = r.verdict;
   const box = $("#verdict");
   const map = {
-    high: ["high", "Terindikasi FRAUD", "Kedua model (2/2) menandai transaksi ini. Prioritaskan untuk diblokir atau diverifikasi."],
-    medium: ["medium", "Mencurigakan", `Hanya ${v.flag_xgboost ? "XGBoost" : "FFNN"} yang menandai transaksi ini (1/2). Sebaiknya diverifikasi manual.`],
-    low: ["low", "Transaksi terlihat normal", "Tidak ada model yang melewati threshold (0/2)."],
+    high: ["🚨", "Terindikasi FRAUD", "Kedua model (2/2) menandai transaksi ini. Prioritaskan untuk diblokir atau diverifikasi."],
+    medium: ["⚠️", "Mencurigakan", `Hanya ${v.flag_xgboost ? "XGBoost" : "FFNN"} yang menandai transaksi ini (1/2). Sebaiknya diverifikasi manual.`],
+    low: ["✅", "Transaksi terlihat normal", "Tidak ada model yang melewati threshold (0/2)."],
   };
   const [icon, title, sub] = map[v.level];
   box.className = `verdict ${v.level}`;
-  box.innerHTML = `<div class="verdict-icon"><span class="vi vi-${icon}"></span></div><div><div class="verdict-title">${title}</div><div class="verdict-sub">${sub}</div></div>`;
+  box.innerHTML = `<div class="verdict-icon">${icon}</div><div><div class="verdict-title">${title}</div><div class="verdict-sub">${sub}</div></div>`;
   void box.offsetWidth;
   box.classList.add("pulse");
 }
@@ -321,7 +321,7 @@ async function runBatch(file) {
     const pF = [];
     const pX = [];
     for (let i = 0; i < X.length; i += CHUNK) {
-      btn.textContent = `Memproses ${fmt.int(Math.min(i + CHUNK, X.length))} / ${fmt.int(X.length)}`;
+      btn.textContent = `⏳ Memproses ${fmt.int(Math.min(i + CHUNK, X.length))} / ${fmt.int(X.length)}`;
       const r = await api("/api/predict-rows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -369,9 +369,9 @@ async function runBatch(file) {
     renderRows();
     $$("#batchResult .reveal").forEach((el) => el.classList.add("visible"));
     $("#batchResult").scrollIntoView({ behavior: "smooth", block: "start" });
-    toast(`${fmt.int(out.length)} transaksi selesai dianalisis`);
+    toast(`✅ ${fmt.int(out.length)} transaksi selesai dianalisis`);
   } catch (e) {
-    err.textContent = e.message;
+    err.textContent = "⚠️ " + e.message;
     err.hidden = false;
   } finally {
     btn.classList.remove("loading");
@@ -403,7 +403,7 @@ function renderRows() {
   const th = state.meta.thresholds;
   const rows = state.batchRows.filter((r) => state.rowFilter === "all" || r.votes > 0);
   const hasLabel = rows.length && "label" in rows[0];
-  const status = { high: '<span class="badge badge-red">FRAUD 2/2</span>', medium: '<span class="badge badge-amber">CEK 1/2</span>', low: '<span class="badge badge-green">normal</span>' };
+  const status = { high: '<span class="badge badge-red">🚨 FRAUD 2/2</span>', medium: '<span class="badge badge-amber">⚠️ CEK 1/2</span>', low: '<span class="badge badge-green">✅ normal</span>' };
   $("#resultTable").innerHTML =
     `<tr><th>ID</th><th>Amount</th><th>Prob. FFNN</th><th>Prob. XGBoost</th><th>Status</th>${hasLabel ? "<th>Label asli</th>" : ""}</tr>` +
     rows.slice(0, 1000).map((r) => `<tr><td class="num">${r.id}</td><td class="num">${fmt.eur(r.amount)}</td>
@@ -426,7 +426,7 @@ function downloadBatch() {
 /* ============================================================ Performa & dataset */
 function modelCard(el, name, sub, m, winner) {
   el.classList.toggle("winner", winner);
-  el.innerHTML = `${winner ? '<span class="crown">F1 lebih tinggi</span>' : ""}
+  el.innerHTML = `${winner ? '<span class="crown">🏆 Model terbaik</span>' : ""}
     <h3>${name}</h3><div class="sub">${sub}</div>
     <div class="big">${m.f1.toFixed(3)}<small>F1-score</small></div>
     <div class="mini-grid">
@@ -493,7 +493,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     state.meta = await api("/api/meta");
   } catch (e) {
-    toast("Server tidak dapat dihubungi");
+    toast("⚠️ Server tidak dapat dihubungi");
     return;
   }
   initCheck();

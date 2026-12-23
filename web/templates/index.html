@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FraudGuard · Deteksi Fraud Kartu Kredit</title>
   <meta name="description" content="Deteksi transaksi kartu kredit fraud dengan Feedforward Neural Network dan XGBoost, dilengkapi Explainable AI (SHAP).">
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
   <!-- ============================ NAVBAR ============================ -->
   <header class="nav" id="nav">
     <div class="container nav-inner">
-      <a href="#top" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 12.5h26" stroke="currentColor" stroke-width="2.2"/><circle cx="23" cy="20" r="2.6" fill="#f43f5e"/></svg><span>Fraud<span class="grad">Guard</span></span></a>
+      <a href="#top" class="brand"><span class="brand-icon">🛡️</span><span>Fraud<span class="grad">Guard</span></span></a>
       <nav class="nav-links" id="navLinks">
         <a href="#cek">Cek Transaksi</a>
         <a href="#batch">Prediksi Batch</a>
@@ -76,7 +76,7 @@
         <div class="check-grid">
           <!-- input panel -->
           <div class="panel reveal">
-            <div class="panel-title">Data transaksi</div>
+            <div class="panel-title">📥 Data transaksi</div>
 
             <label class="field-label">Pilih contoh transaksi</label>
             <div class="seg" id="sampleFilter">
@@ -86,8 +86,8 @@
             </div>
             <div class="row gap">
               <select id="sampleSelect" class="input"></select>
-              <button class="btn btn-small btn-danger-soft" id="randFraud" title="Acak transaksi fraud">Acak fraud</button>
-              <button class="btn btn-small btn-success-soft" id="randNormal" title="Acak transaksi normal">Acak normal</button>
+              <button class="btn btn-small btn-danger-soft" id="randFraud" title="Acak transaksi fraud">🎲 Fraud</button>
+              <button class="btn btn-small btn-success-soft" id="randNormal" title="Acak transaksi normal">🎲 Normal</button>
             </div>
             <div class="actual-label" id="actualLabel"></div>
 
@@ -111,8 +111,8 @@
             </details>
 
             <div class="row gap mt">
-              <button class="btn btn-primary grow" id="predictBtn">Analisis transaksi</button>
-              <button class="btn btn-ghost" id="resetBtn" title="Kembalikan nilai asli">Reset</button>
+              <button class="btn btn-primary grow" id="predictBtn">🔍 Analisis transaksi</button>
+              <button class="btn btn-ghost" id="resetBtn" title="Kembalikan nilai asli">↺</button>
             </div>
             <label class="auto"><input type="checkbox" id="autoPredict" checked> Analisis otomatis saat nilai berubah</label>
           </div>
@@ -120,7 +120,7 @@
           <!-- result panel -->
           <div class="panel result reveal" id="resultPanel">
             <div class="verdict" id="verdict">
-              <div class="verdict-icon"><span class="vi vi-wait"></span></div>
+              <div class="verdict-icon">⏳</div>
               <div><div class="verdict-title">Menunggu analisis</div><div class="verdict-sub">Pilih transaksi di sebelah kiri</div></div>
             </div>
 
@@ -137,7 +137,7 @@
               </div>
             </div>
 
-            <div class="panel-title mt">Kenapa model memutuskan begitu? <span class="tag">SHAP · XGBoost</span></div>
+            <div class="panel-title mt">🧠 Kenapa model memutuskan begitu? <span class="tag">SHAP · XGBoost</span></div>
             <p class="explain" id="explainText">Penjelasan akan muncul setelah analisis.</p>
             <div class="shap-legend"><span><i class="sw sw-red"></i>mendorong ke fraud</span><span><i class="sw sw-blue"></i>mendorong ke normal</span></div>
             <div id="shapChart" class="shap-chart"></div>
@@ -158,13 +158,13 @@
         <div class="panel reveal">
           <div class="dropzone" id="dropzone">
             <input type="file" id="fileInput" accept=".csv" hidden>
-            <div class="dz-icon"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="m9.5 13.5 2.5-2.5 2.5 2.5"/></svg></div>
+            <div class="dz-icon">📂</div>
             <div class="dz-title">Tarik file CSV ke sini atau <u>klik untuk memilih</u></div>
             <div class="dz-sub">Maksimal 50.000 baris. File dibaca di browser lalu dikirim bertahap.</div>
           </div>
           <div class="row gap center mt">
-            <button class="btn btn-ghost" id="useSample">Pakai 200 contoh transaksi</button>
-            <a class="btn btn-ghost" href="/download/sample_transactions.csv">Unduh contoh CSV</a>
+            <button class="btn btn-ghost" id="useSample">⚡ Pakai 200 contoh transaksi</button>
+            <a class="btn btn-ghost" href="/download/sample_transactions.csv">⬇️ Unduh contoh CSV</a>
           </div>
           <div class="error" id="batchError" hidden></div>
         </div>
@@ -178,13 +178,13 @@
           </div>
 
           <div class="panel" id="batchEval" hidden>
-            <div class="panel-title">Dibandingkan dengan label asli <span class="muted" id="bActual"></span></div>
+            <div class="panel-title">🎯 Dibandingkan dengan label asli <span class="muted" id="bActual"></span></div>
             <div class="table-wrap"><table class="table" id="evalTable"></table></div>
           </div>
 
           <div class="panel">
             <div class="row between wrap gap">
-              <div class="panel-title">Hasil prediksi <span class="muted">(diurutkan dari risiko tertinggi)</span></div>
+              <div class="panel-title">📋 Hasil prediksi <span class="muted">(diurutkan dari risiko tertinggi)</span></div>
               <div class="row gap">
                 <div class="seg" id="rowFilter">
                   <button data-f="all" class="active">Semua</button>
@@ -215,7 +215,7 @@
         </div>
 
         <div class="panel reveal">
-          <div class="panel-title">Perbandingan metrik</div>
+          <div class="panel-title">📏 Perbandingan metrik</div>
           <div id="metricBars" class="metric-bars"></div>
         </div>
 
@@ -278,7 +278,7 @@
 
   <footer class="footer">
     <div class="container row between wrap gap">
-      <span>FraudGuard · UAP Machine Learning 2026 · Laboratorium Informatika UMM</span>
+      <span>🛡️ FraudGuard · UAP Machine Learning 2026 · Laboratorium Informatika UMM</span>
       <a href="https://github.com/egafaiz/uap-ml-credit-card-fraud-detection" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </footer>

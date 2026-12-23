@@ -65,7 +65,7 @@ img { max-width: 100%; display: block; }
 .nav.scrolled { border-color: var(--border); }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; }
 .brand { font-weight: 800; font-size: 1.3rem; color: var(--text); display: flex; align-items: center; gap: 0.4rem; }
-.brand-mark { width: 26px; height: 26px; color: var(--text); flex: none; }
+.brand-icon { font-size: 1.4rem; }
 .nav-links { display: flex; gap: 0.4rem; }
 .nav-links a { color: var(--muted); padding: 0.45rem 0.9rem; border-radius: 999px; font-weight: 500; font-size: 0.92rem; transition: 0.2s; }
 .nav-links a:hover, .nav-links a.active { color: var(--text); background: var(--surface-2); }
@@ -178,15 +178,7 @@ details.more summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; col
 .auto input { accent-color: var(--violet); }
 
 .verdict { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.3rem; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); transition: 0.4s; }
-.verdict-icon { flex: none; }
-.vi { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--muted); position: relative; }
-.vi::before { font-weight: 800; font-size: 1.3rem; line-height: 1; color: var(--muted); content: "…"; }
-.vi-high { border-color: #f43f5e; background: rgba(244, 63, 94, 0.12); }
-.vi-high::before { content: "!"; color: #f43f5e; }
-.vi-medium { border-color: #f59e0b; background: rgba(245, 158, 11, 0.12); }
-.vi-medium::before { content: "?"; color: #f59e0b; }
-.vi-low { border-color: #10b981; background: rgba(16, 185, 129, 0.12); }
-.vi-low::before { content: ""; width: 14px; height: 8px; border-left: 2.5px solid #10b981; border-bottom: 2.5px solid #10b981; transform: translateY(-2px) rotate(-45deg); }
+.verdict-icon { font-size: 2rem; }
 .verdict-title { font-weight: 800; font-size: 1.25rem; }
 .verdict-sub { color: var(--muted); font-size: 0.9rem; }
 .verdict.high { background: var(--red-soft); border-color: rgba(244, 63, 94, 0.45); box-shadow: 0 0 40px -10px var(--red); }
@@ -229,7 +221,7 @@ details.more summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; col
 /* ---------- batch ---------- */
 .dropzone { border: 2px dashed rgba(139, 92, 246, 0.45); border-radius: 16px; padding: 2.6rem 1rem; text-align: center; cursor: pointer; transition: 0.25s; background: rgba(139, 92, 246, 0.04); }
 .dropzone:hover, .dropzone.drag { background: rgba(139, 92, 246, 0.12); border-color: var(--cyan); }
-.dz-icon { color: var(--muted); display: flex; justify-content: center; margin-bottom: 0.4rem; }
+.dz-icon { font-size: 2.6rem; }
 .dz-title { font-weight: 700; margin-top: 0.5rem; }
 .dz-sub { color: var(--muted); font-size: 0.85rem; }
 .error { margin-top: 1rem; padding: 0.8rem 1rem; border-radius: 10px; background: var(--red-soft); color: #fda4af; font-weight: 600; }
@@ -313,8 +305,8 @@ details.more summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; col
 .lightbox img { max-width: 95vw; max-height: 90vh; background: #fff; border-radius: 12px; padding: 0.8rem; }
 .lightbox[hidden] { display: none; }
 
-.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translate(-50%, 150%); background: #1e253f; border: 1px solid var(--border); padding: 0.8rem 1.3rem; border-radius: 12px; box-shadow: var(--shadow); transition: transform 0.35s, visibility 0.35s; z-index: 120; font-weight: 600; visibility: hidden; }
-.toast.show { transform: translate(-50%, 0); visibility: visible; }
+.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translate(-50%, 150%); background: #1e253f; border: 1px solid var(--border); padding: 0.8rem 1.3rem; border-radius: 12px; box-shadow: var(--shadow); transition: transform 0.35s; z-index: 120; font-weight: 600; }
+.toast.show { transform: translate(-50%, 0); }
 
 .skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.1), rgba(255,255,255,0.04)); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 6px; height: 22px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
